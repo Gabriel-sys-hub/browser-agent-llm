@@ -133,11 +133,14 @@ Tudo pelo `.env` (dá uma olhada no `.env.example`):
 | Variável | Padrão | O que faz |
 |---|---|---|
 | `LLM_PROVIDER` | `ollama` | `ollama` (local) ou `openai` (API compatível) |
+| `OLLAMA_URL` | `http://localhost:11434` | Endereço da API local do Ollama |
 | `OLLAMA_MODEL` | `llama3.1` | Modelo local usado nas decisões |
 | `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL` | — | Usados só com `LLM_PROVIDER=openai` |
 | `HEADLESS` | `true` | `false` mostra a janela do Chromium |
+| `NAV_TIMEOUT_MS` | `30000` | Timeout de navegação e ações do Playwright, em milissegundos |
 | `MAX_STEPS` | `12` | Limite de ações por execução |
 | `RUN_TIMEOUT_S` | `300` | Timeout total da execução, em segundos |
+| `MAX_PAGE_CHARS` | `6000` | Máximo de caracteres da observação enviada ao modelo |
 
 ## Limites e decisões que tomei
 
