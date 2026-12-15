@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "browser-agent-llm"
+version = "0.1.0"
+description = "Agente que navega na web de forma autônoma, guiado por LLM (Ollama local ou API compatível com OpenAI) e Playwright."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["playwright>=1.44"]
+
+[project.scripts]
+browser-agent = "browser_agent.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
