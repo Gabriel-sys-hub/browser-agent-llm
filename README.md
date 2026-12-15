@@ -1,10 +1,20 @@
-# Browser Agent com LLM
+# Browser agent com LLM
 
-Eu queria entender na prática como funciona um agente que navega na web sozinho, então construí um do zero, sem framework de agente: um loop simples de **observar → pensar → agir**, onde quem decide o próximo passo é um LLM e quem executa é o Playwright controlando um Chromium de verdade.
+Eu queria entender, na prática, como funciona um agente que navega na web
+sozinho. Então construí um do zero, sem framework de agente: um loop
+simples de observar, pensar e agir, em que quem decide o próximo passo é
+um LLM e quem executa é o Playwright, controlando um Chromium de verdade.
 
-Você passa um objetivo em linguagem natural — "qual o preço atual de tal produto?", "resuma o que essa página diz sobre X" — e o agente abre páginas, segue links, clica, digita em buscas e devolve a resposta citando as fontes que consultou, com o trace completo de cada passo que ele deu.
+Você passa um objetivo em linguagem natural, tipo "qual é o preço atual de
+tal produto?" ou "resume o que essa página diz sobre X", e o agente abre
+páginas, segue links, clica, digita em campos de busca e devolve a
+resposta citando as fontes que consultou. Junto vem o trace completo, ou
+seja, o registro de cada passo que ele deu até chegar lá.
 
-Por padrão ele roda **100% local** com o [Ollama](https://ollama.com) (uso o `llama3.1` no meu notebook), sem chave de API e sem custo. Se quiser um modelo mais forte, dá pra apontar para qualquer API compatível com o formato da OpenAI pelo `.env`.
+Por padrão, ele roda 100% local com o [Ollama](https://ollama.com). No meu
+notebook eu uso o `llama3.1`, sem chave de API e sem custo. Se você quiser
+um modelo mais forte, dá para apontar para qualquer API compatível com o
+formato da OpenAI, só mexendo no `.env`.
 
 ## Como funciona
 
@@ -21,9 +31,15 @@ flowchart TD
     D -- finish --> H[Resposta final com fontes e trace]
 ```
 
-A cada passo, o agente monta uma **observação** enxuta da página (URL, título, texto visível truncado e lista de links) e manda para o LLM junto com o objetivo e o histórico de ações. O modelo responde com um JSON dizendo o que fazer: `goto`, `click`, `type`, `scroll` ou `finish`. Se o JSON vier quebrado — acontece bastante com modelo local — o erro volta para o modelo e ele tenta de novo, até 3 vezes por passo.
+A cada passo, o agente monta uma observação enxuta da página (URL, título,
+texto visível truncado e a lista de links) e manda isso para o LLM, junto
+com o objetivo e o histórico do que ele já fez. O modelo responde com um
+JSON dizendo o que fazer: `goto`, `click`, `type`, `scroll` ou `finish`.
+Se o JSON vier quebrado, o que acontece bastante com modelo local, o erro
+volta para o modelo e ele tenta de novo, até 3 vezes por passo.
 
-Detalhes de cada módulo em [docs/como-funciona.md](docs/como-funciona.md).
+Se quiser o detalhe de cada módulo, escrevi em
+[docs/como-funciona.md](docs/como-funciona.md).
 
 ## Estrutura
 
@@ -37,12 +53,13 @@ src/browser_agent/
   config.py     # configuração via variáveis de ambiente / .env
   cli.py        # linha de comando
 tests/          # testes unitários (sem rede, sem navegador)
-examples/       # páginas fixture usadas na demo offline
+examples/       # páginas de exemplo usadas na demo offline
 ```
 
 ## Como rodar (Windows / PowerShell)
 
-Pré-requisitos: Python 3.11+ e [Ollama](https://ollama.com) instalado com o modelo baixado (`ollama pull llama3.1`).
+Você vai precisar de Python 3.11+ e do [Ollama](https://ollama.com)
+instalado, com o modelo baixado (`ollama pull llama3.1`).
 
 ```powershell
 git clone https://github.com/Gabriel-sys-hub/browser-agent-llm.git
@@ -60,7 +77,9 @@ $env:PYTHONPATH = "src"
 python -m browser_agent "qual é o preço atual do Nintendo Switch 2 no Brasil?"
 ```
 
-Para **ver o navegador trabalhando** (ótimo para depurar e para entender o que o agente está fazendo), adicione `--headed`. Para começar de uma página específica, use `--url`.
+Se quiser ver o navegador trabalhando, o que ajuda muito a depurar e a
+entender o que o agente está fazendo, adicione `--headed`. Para começar
+de uma página específica, use `--url`:
 
 ```powershell
 python -m browser_agent "resuma os principais pontos desta página" --url https://exemplo.com/artigo --headed
@@ -68,7 +87,9 @@ python -m browser_agent "resuma os principais pontos desta página" --url https:
 
 ### Demo offline (sem Ollama, sem internet)
 
-Roda o mesmo loop com um LLM mockado e páginas locais de exemplo — bom para ver o trace funcionando antes de instalar qualquer coisa:
+Essa demo roda o mesmo loop com um LLM mockado e páginas locais de
+exemplo. É um jeito rápido de ver o trace funcionando antes de instalar
+qualquer coisa:
 
 ```powershell
 $env:PYTHONPATH = "src"
@@ -99,34 +120,55 @@ $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
 ```
 
-São 13 testes cobrindo o parser de ações, o extrator de páginas e o loop do agente (fluxo completo, JSON quebrado com retry, limite de passos e erro de navegação virando observação). Nenhum deles precisa de rede ou navegador: o `FixtureBrowser` serve páginas locais e o `MockLLMClient` responde com um roteiro.
+São 13 testes, cobrindo o parser de ações, o extrator de páginas e o loop
+do agente: o fluxo completo, o JSON quebrado com retry, o limite de
+passos e o erro de navegação virando observação. Nenhum deles precisa de
+rede ou de navegador, porque o `FixtureBrowser` serve páginas locais e o
+`MockLLMClient` responde seguindo um roteiro.
 
 ## Configuração
 
-Tudo pelo `.env` (veja o `.env.example`):
+Tudo pelo `.env` (dá uma olhada no `.env.example`):
 
 | Variável | Padrão | O que faz |
 |---|---|---|
 | `LLM_PROVIDER` | `ollama` | `ollama` (local) ou `openai` (API compatível) |
-| `OLLAMA_MODEL` | `llama3.1` | modelo local usado nas decisões |
-| `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL` | — | usados só com `LLM_PROVIDER=openai` |
+| `OLLAMA_MODEL` | `llama3.1` | Modelo local usado nas decisões |
+| `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL` | — | Usados só com `LLM_PROVIDER=openai` |
 | `HEADLESS` | `true` | `false` mostra a janela do Chromium |
-| `MAX_STEPS` | `12` | limite de ações por execução |
-| `RUN_TIMEOUT_S` | `300` | timeout total da execução, em segundos |
+| `MAX_STEPS` | `12` | Limite de ações por execução |
+| `RUN_TIMEOUT_S` | `300` | Timeout total da execução, em segundos |
 
 ## Limites e decisões que tomei
 
-- **Sem login, sem CAPTCHA, sem burlar bloqueio.** O prompt proíbe e o código detecta sinais de CAPTCHA/bloqueio na página: se aparecer, o agente para e explica, em vez de tentar contornar. Isso é intencional — agente meu não automatiza o que o site não quer automatizado.
-- **Limite de passos e timeout sempre ligados.** Agente sem limite entra em loop infinito clicando; aqui ele para e conta o que conseguiu até ali, com as fontes.
-- **Modelo local é mais fraco decidindo.** O `llama3.1` às vezes escolhe link errado ou demora para concluir. O retry de JSON e o histórico no prompt ajudam, mas para tarefas longas um modelo de API rende bem mais — por isso o provedor é trocável pelo `.env`.
-- **A observação é texto, não screenshot.** Extraio o texto e os links da página em vez de mandar imagem para um modelo de visão. É mais barato, roda local e funciona bem para leitura e busca; em troca, o agente não "enxerga" layout, então seletores de clique dependem do modelo acertar o CSS.
-- **Sites pesados em JavaScript** funcionam porque o Playwright executa a página de verdade, mas páginas que exigem interação complexa (arrastar, menus que só abrem no hover) ainda são ponto fraco.
+- **Sem login, sem CAPTCHA, sem burlar bloqueio.** O prompt proíbe e o
+  código detecta sinais de CAPTCHA e de bloqueio na página. Se aparecer
+  algum, o agente para e explica, em vez de tentar contornar. Isso é de
+  propósito: agente meu não automatiza o que o site não quer automatizado.
+- **Limite de passos e timeout sempre ligados.** Agente sem limite entra
+  em loop infinito clicando. Aqui, ele para e conta o que conseguiu até
+  ali, com as fontes.
+- **Modelo local decide pior.** O `llama3.1` às vezes escolhe o link
+  errado ou demora para concluir. O retry de JSON e o histórico no prompt
+  ajudam, mas, para tarefa longa, um modelo de API rende bem mais. Por
+  isso o provedor é trocável pelo `.env`.
+- **A observação é texto, não screenshot.** Eu extraio o texto e os links
+  da página em vez de mandar imagem para um modelo de visão. É mais
+  barato, roda local e funciona bem para leitura e busca. Em troca, o
+  agente não enxerga o layout, então o clique depende de o modelo acertar
+  o seletor CSS.
+- **Site pesado em JavaScript** funciona, porque o Playwright executa a
+  página de verdade. Mas página que exige interação mais complexa, tipo
+  arrastar elemento ou menu que só abre no hover, ainda é ponto fraco.
 
 ## Próximos passos que quero explorar
 
-- Memória de longo prazo entre execuções (o que já foi pesquisado antes).
-- Comparar a taxa de sucesso do modelo local vs. API nas mesmas tarefas.
-- Ação de extrair dados estruturados (tabela de preços, lista de vagas) direto para JSON/CSV.
+- Memória de longo prazo entre execuções, para ele lembrar o que já foi
+  pesquisado antes.
+- Comparar a taxa de sucesso do modelo local com a de um modelo de API,
+  nas mesmas tarefas.
+- Uma ação de extrair dados estruturados (tabela de preços, lista de
+  itens) direto para JSON ou CSV.
 
 ---
 

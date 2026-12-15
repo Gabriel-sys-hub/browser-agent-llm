@@ -2,8 +2,8 @@
 
 ## O loop (`agent.py`)
 
-O coração do projeto é um loop bem simples, inspirado no padrão ReAct
-(raciocinar e agir alternadamente):
+O coração do projeto é um loop bem simples, inspirado no padrão ReAct,
+que é basicamente alternar entre raciocinar e agir:
 
 1. **Observar** — o navegador devolve um `Snapshot` da página atual: URL,
    título, texto visível (truncado) e links encontrados.
@@ -12,10 +12,10 @@ O coração do projeto é um loop bem simples, inspirado no padrão ReAct
 3. **Agir** — executo a ação no navegador (`goto`, `click`, `type`,
    `scroll`) e volto para o passo 1 com a nova página.
 4. O loop termina quando o LLM responde `finish` com a resposta final,
-   quando bate o limite de passos, quando estoura o timeout ou quando uma
-   barreira (CAPTCHA/bloqueio) é detectada.
+   quando bate no limite de passos, quando estoura o timeout ou quando
+   aparece uma barreira, tipo CAPTCHA ou bloqueio.
 
-Dois detalhes que fazem diferença na prática:
+Dois detalhes fazem bastante diferença na prática:
 
 - **Erro de navegação vira observação, não exceção fatal.** Se um clique
   falha ou a página não abre, a mensagem de erro entra na próxima
@@ -27,7 +27,7 @@ Dois detalhes que fazem diferença na prática:
 
 ## Ações (`actions.py`)
 
-O vocabulário do agente é pequeno de propósito: `goto`, `click`, `type`,
+O vocabulário do agente é pequeno de propósito mesmo: `goto`, `click`, `type`,
 `scroll` e `finish`. Cada resposta do LLM é validada antes de executar —
 `goto` precisa de URL http(s) completa, `click`/`type` precisam de seletor,
 `finish` precisa da resposta. Ação inválida nunca chega ao navegador.
@@ -43,7 +43,7 @@ Duas implementações da mesma interface:
   sem navegador instalado e sem LLM de verdade.
 
 Como o loop só conhece a interface, trocar um pelo outro não muda uma
-linha do agente.
+linha sequer do agente.
 
 ## Extração (`extractor.py`)
 
@@ -51,7 +51,7 @@ Transforma o HTML da página na observação que o LLM lê: título, texto
 visível sem script/estilo e links absolutos sem duplicar. Uso só a
 biblioteca padrão (`html.parser`) — a única dependência externa do projeto
 é o Playwright. O texto é truncado (padrão: 6.000 caracteres) para caber
-no contexto do modelo sem estourar custo nem latência.
+no contexto do modelo sem estourar o custo nem a latência.
 
 ## LLM (`llm.py`)
 
@@ -69,5 +69,5 @@ Três clientes com a mesma interface `chat(messages) -> str`, todos via
 
 Tudo por variável de ambiente ou `.env`: provedor e modelo do LLM,
 headless ou não, limite de passos, timeout total e tamanho máximo da
-observação. Os limites têm padrão seguro — o agente nunca roda sem teto
-de passos e de tempo.
+observação. Os limites já vêm com um padrão seguro, então o agente nunca roda sem
+teto de passos e de tempo.
